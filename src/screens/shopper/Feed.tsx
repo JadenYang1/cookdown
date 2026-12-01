@@ -79,7 +79,7 @@ export function RecipeCard({ p, onOpen }: { p: PricedRecipe; onOpen: () => void 
           <span className="price">{money(p.kit)}</span>
           {p.savings > 0.05 && <span className="save">saves {money(p.savings)}</span>}
         </div>
-        {p.why ? <div className="why">🔥 {p.why}</div> : <div className="meta">No markdowns today · bundle price</div>}
+        {p.why ? <div className="why">🏷️ {p.why}</div> : <div className="meta">No markdowns today · bundle price</div>}
       </div>
     </button>
   );

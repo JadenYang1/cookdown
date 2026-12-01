@@ -110,15 +110,10 @@ export function priceRecipe(state: AppState, recipe: Recipe): PricedRecipe {
   // Kit price includes the 10% bundle discount on the full-price items.
   const kit = round2(sum(markdownPrices(ingredients)) + sum(ingredients.filter((i) => !i.markdown).map((i) => i.full)) * 0.9);
   const store = STORES[recipe.store];
-  const lead = recipe.unlockedBy ? markdown.find((m) => m.productId === recipe.unlockedBy) ?? markdown[0] : markdown[0];
-  let why = '';
-  if (lead) {
-    const left = (lead.expiryDay ?? state.day) - state.day;
-    why =
-      left <= 0
-        ? `${lead.name} is on its last day at ${store.short}`
-        : `${lead.name} ${left === 1 ? 'expires tomorrow' : `expires in ${left} days`} at ${store.short}`;
-  }
+  // Shopper copy leads with the discount, never with "expiring".
+  const best = [...markdown].sort((x, y) => y.discount - x.discount)[0];
+  const lead = recipe.unlockedBy ? markdown.find((m) => m.productId === recipe.unlockedBy) ?? best : best;
+  const why = lead ? `${lead.name} ${lead.discount}% off at ${store.short}` : '';
   const isNew = !!recipe.unlockedBy && state.newlyListed.includes(recipe.unlockedBy);
   return { recipe, ingredients, markdown, fullPrice, normal, kit, savings: round2(normal - kit), why, isNew };
 }

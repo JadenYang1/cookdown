@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { RECIPES } from '../../data/recipes';
 import { STEPS } from '../../data/steps';
 import { STORES } from '../../data/stores';
-import { fmtDate, money, priceRecipe, relDay, round2, sum, type PricedIngredient } from '../../state/logic';
+import { fmtDate, money, priceRecipe, round2, sum, type PricedIngredient } from '../../state/logic';
 import { useApp } from '../../state/store';
 
 export function RecipePage({ id }: { id: string }) {
@@ -31,7 +31,7 @@ export function RecipePage({ id }: { id: string }) {
       </div>
       <div className="h1 mt16">{recipe.name}</div>
       <p className="sub mt8">{recipe.cuisine} · {recipe.minutes} min · serves {recipe.serves} · {store.name}</p>
-      {p.why && <div className="why-box"><span>🔥</span><span>Cheap because {p.why[0].toLowerCase() + p.why.slice(1)}</span></div>}
+      {p.why && <div className="why-box"><span>🏷️</span><span>Markdown deal: {p.why}. Same quality, priced to sell today.</span></div>}
 
       {p.markdown.length > 0 && (<>
       <div className="row" style={{ marginTop: 22 }}>
@@ -88,7 +88,7 @@ export function RecipePage({ id }: { id: string }) {
         <div className="e">{i.emoji}</div>
         <div className="n">
           <b>{i.name}</b>
-          <span>{off ? 'Skipped · I have this' : <>{i.qty}{isMd && left !== null ? ` · ${left === 0 ? 'last day' : `expires ${relDay(left)}`} (${fmtDate(s, i.expiryDay!)})` : ''}</>}</span>
+          <span>{off ? 'Skipped · I have this' : <>{i.qty}{isMd && left !== null ? ` · best by ${fmtDate(s, i.expiryDay!)}` : ''}</>}</span>
         </div>
         <div className="pr">
           {isMd ? <><s>{money(i.full)}</s>{money(i.price)}<span className="off">−{i.discount}%</span></> : money(i.full)}
