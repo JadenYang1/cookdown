@@ -15,10 +15,16 @@ export interface InventoryItem {
   scanned?: boolean;
 }
 
+export type BasketLine =
+  | { id: string; kind: 'kit'; recipeId: string; skip: string[] }
+  | { id: string; kind: 'item'; productId: string; store: StoreId; qty: number };
+
 export interface Order {
   id: string;
   code: string;
-  recipeId: string;
+  recipeIds: string[];
+  itemCount: number;
+  stores: StoreId[];
   store: StoreId;
   slot: string;
   total: number;
@@ -27,10 +33,10 @@ export interface Order {
   day: number;
 }
 
-export type ShopperTab = 'home' | 'basket' | 'impact';
+export type ShopperTab = 'home' | 'deals' | 'basket' | 'impact';
 export type StoreTab = 'inventory' | 'scan' | 'rules' | 'report';
 export type OnboardStep = 'welcome' | 'swipe' | 'picks' | 'loading';
-export type ShopperView = { type: 'recipe'; id: string } | { type: 'confirm'; orderId: string } | { type: 'settings' } | null;
+export type ShopperView = { type: 'recipe'; id: string } | { type: 'confirm'; orderId: string } | { type: 'settings' } | { type: 'cook'; id: string } | null;
 
 export interface AppState {
   v: number;
@@ -52,7 +58,7 @@ export interface AppState {
   autoListed: string[];
   /** Inventory item ids donated on the most recent "Simulate tomorrow". */
   justDonated: string[];
-  basket: string[];
+  basket: BasketLine[];
   pickupSlot: string | null;
   orders: Order[];
   report: { recovered: number; fullPriceItems: number; lbsSaved: number; lbsDonated: number; week: number[] };

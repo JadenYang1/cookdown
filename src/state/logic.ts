@@ -3,7 +3,7 @@ import { RECIPES, type Recipe, type Cuisine, type Diet } from '../data/recipes';
 import { STORES, type StoreId } from '../data/stores';
 import { CATEGORY_INFO, type Rules } from '../data/rules';
 import { LIVE_SCAN_BARCODES } from '../data/barcodes';
-import type { AppState, InventoryItem } from './types';
+import type { AppState, BasketLine, InventoryItem } from './types';
 
 const DAY_MS = 86_400_000;
 
@@ -173,3 +173,71 @@ export function categoryLabel(productId: string) {
 
 export const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 export const round2 = (n: number) => Math.round(n * 100) / 100;
+
+// ── Basket ──
+
+export interface PricedLine {
+  line: BasketLine;
+  title: string;
+  emoji: string;
+  sub: string;
+  store: StoreId;
+  price: number;
+  normal: number;
+  markdown: PricedIngredient[];
+  fullPrice: PricedIngredient[];
+}
+
+export function priceItem(state: AppState, productId: string, store: StoreId, qty = 1): PricedIngredient {
+  const prod = PRODUCTS[productId];
+  const ll = liveListing(state, productId, store);
+  const discount = ll ? ll.l.discount : 0;
+  return {
+    productId, name: prod.name, emoji: prod.emoji, qty: qty > 1 ? `${qty} × ${prod.size ?? 'unit'}` : prod.size ?? '1 unit',
+    full: round2(prod.price * qty), price: round2(prod.price * qty * (1 - discount / 100)), discount, markdown: !!ll,
+    expiryDay: ll?.item.expiryDay, itemId: ll?.item.id,
+  };
+}
+
+export function priceBasket(state: AppState) {
+  const lines: PricedLine[] = state.basket.map((line) => {
+    if (line.kind === 'kit') {
+      const recipe = RECIPES.find((r) => r.id === line.recipeId)!;
+      const pr = priceRecipe(state, recipe);
+      const markdown = pr.markdown.filter((i) => !line.skip.includes(i.productId));
+      const fullPrice = pr.fullPrice.filter((i) => !line.skip.includes(i.productId));
+      const n = markdown.length + fullPrice.length;
+      return {
+        line, title: `${recipe.name} kit`, emoji: recipe.emoji, store: recipe.store,
+        sub: `${n} of ${recipe.ingredients.length} items · ${STORES[recipe.store].short}`,
+        price: round2(sum(markdown.map((i) => i.price)) + sum(fullPrice.map((i) => i.full))),
+        normal: round2(sum([...markdown, ...fullPrice].map((i) => i.full))),
+        markdown, fullPrice,
+      };
+    }
+    const it = priceItem(state, line.productId, line.store, line.qty);
+    return {
+      line, title: it.name, emoji: it.emoji, store: line.store,
+      sub: `${it.markdown ? `−${it.discount}% · ` : ''}${STORES[line.store].short}`,
+      price: it.price, normal: it.full,
+      markdown: it.markdown ? [it] : [], fullPrice: it.markdown ? [] : [it],
+    };
+  });
+  const mdTotal = round2(sum(lines.flatMap((l) => l.markdown.map((i) => i.price))));
+  const kitFull = round2(sum(lines.filter((l) => l.line.kind === 'kit').flatMap((l) => l.fullPrice.map((i) => i.full))));
+  const otherFull = round2(sum(lines.filter((l) => l.line.kind === 'item').flatMap((l) => l.fullPrice.map((i) => i.full))));
+  const bundle = round2(kitFull * 0.1);
+  const total = round2(mdTotal + kitFull + otherFull - bundle);
+  const normal = round2(sum(lines.map((l) => l.normal)));
+  const stores = [...new Set(lines.map((l) => l.store))];
+  return { lines, mdTotal, fullTotal: round2(kitFull + otherFull), kitFull, bundle, total, normal, saved: round2(normal - total), stores };
+}
+
+/** All live discounted items, best deals first. */
+export function allDeals(state: AppState) {
+  return state.inventory
+    .map((item) => ({ item, l: listing(state, item) }))
+    .filter((x) => x.l.live)
+    .map((x) => ({ ...x, p: priceItem(state, x.item.productId, x.item.store) }))
+    .sort((a, b) => a.item.expiryDay - b.item.expiryDay || b.l.discount - a.l.discount);
+}

@@ -37,7 +37,7 @@ export function seedInventory(): InventoryItem[] {
 
 export function freshState(pairings: Record<string, string> = {}): AppState {
   return {
-    v: 3,
+    v: 4,
     baseDate: todayISO(),
     day: 0,
     mode: 'shopper',

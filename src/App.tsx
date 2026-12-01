@@ -4,6 +4,8 @@ import { TopBar } from './components/TopBar';
 import { useApp } from './state/store';
 import { Basket } from './screens/shopper/Basket';
 import { Confirmation } from './screens/shopper/Confirmation';
+import { CookMode } from './screens/shopper/CookMode';
+import { Deals } from './screens/shopper/Deals';
 import { Feed } from './screens/shopper/Feed';
 import { Impact } from './screens/shopper/Impact';
 import { Loading } from './screens/shopper/Loading';
@@ -33,14 +35,16 @@ export default function App() {
       if (v?.type === 'recipe') body = <RecipePage key={v.id} id={v.id} />;
       else if (v?.type === 'confirm') body = <Confirmation orderId={v.orderId} />;
       else if (v?.type === 'settings') body = <Settings />;
-      else body = { home: <Feed />, basket: <Basket />, impact: <Impact /> }[s.shopperTab];
+      else if (v?.type === 'cook') body = <CookMode key={v.id} id={v.id} />;
+      else body = { home: <Feed />, deals: <Deals />, basket: <Basket />, impact: <Impact /> }[s.shopperTab];
       const newCount = feed(s).recipes.filter((r) => r.isNew).length;
-      nav = (
+      if (v?.type !== 'cook') nav = (
         <BottomNav
           active={v ? (v.type === 'recipe' || v.type === 'confirm' ? 'home' : s.shopperTab) : s.shopperTab}
           onChange={(tab) => d({ type: 'shopperTab', tab })}
           items={[
             { id: 'home', label: 'Home', icon: '🏠', badge: newCount },
+            { id: 'deals', label: 'Deals', icon: '🏷️' },
             { id: 'basket', label: 'Basket', icon: '🧺', badge: s.basket.length },
             { id: 'impact', label: 'Impact', icon: '🌱' },
           ]}

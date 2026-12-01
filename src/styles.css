@@ -290,3 +290,42 @@ input[type=range] { flex: 1; accent-color: var(--green); height: 28px; }
 .center { text-align: center; }
 
 .compact .scanner { max-height: 26dvh; transition: max-height .3s; }
+
+/* ── Pickable ingredients ── */
+.ing.pick { width: 100%; text-align: left; }
+.ing.pick.off .e, .ing.pick.off .pr, .ing.pick.off b { opacity: .4; }
+.ing.pick.off .pr { text-decoration: line-through; }
+.tick { width: 24px; height: 24px; flex: none; border-radius: 8px; border: 2px solid var(--line); display: grid; place-items: center; font-size: 13px; font-weight: 900; color: #fff; }
+.tick.on { background: var(--green); border-color: var(--green); }
+.steps li span b { color: var(--ink); }
+.steps li span { color: var(--ink-2); }
+
+/* ── Deals ── */
+.deal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.deal { position: relative; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 2px; background: #fff; }
+.deal .e { font-size: 40px; margin: 4px 0 6px; }
+.deal b { font-size: 15px; line-height: 1.25; }
+.deal-off { position: absolute; top: 10px; right: 10px; font-size: 12px; padding: 3px 8px; }
+.deal .dp { font-size: 19px; font-weight: 800; }
+.deal .add { width: 40px; height: 40px; border-radius: 12px; background: var(--green); color: #fff; font-size: 22px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(22,163,74,.3); }
+
+/* ── Cook mode ── */
+.cook { display: flex; flex-direction: column; padding-bottom: 24px; }
+.cook-progress { display: flex; gap: 5px; margin: 6px 0 20px; }
+.cook-progress span { flex: 1; height: 5px; border-radius: 3px; background: var(--line); transition: background .3s; }
+.cook-progress span.on { background: var(--green); }
+.cook-body { flex: 1; animation: slideup .3s ease-out; }
+.cook-title { font-size: 30px; font-weight: 850; letter-spacing: -0.6px; margin-top: 6px; }
+.cook-text { font-size: 21px; line-height: 1.5; margin-top: 14px; color: var(--ink); }
+.cook-tip { margin-top: 18px; padding: 14px; border-radius: 14px; background: var(--yellow-l); color: #78350f; font-size: 15.5px; line-height: 1.4; }
+.timer { margin-top: 20px; width: 100%; min-height: 60px; border-radius: 16px; border: 2px solid var(--green); color: var(--green-dd); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.timer.ring { background: var(--red); border-color: var(--red); color: #fff; animation: pop .4s ease-out infinite alternate; }
+.cook-nav { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 20px; }
+
+/* ── Scan quantity ── */
+.qty-box { margin-top: 4px; padding: 14px; border-radius: 16px; background: var(--bg-2); }
+.qty-box .total { font-size: 30px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.qty-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 14.5px; color: var(--ink-2); }
+.mini-chips { display: flex; gap: 6px; }
+.mini-chips button { padding: 7px 11px; border-radius: 10px; background: #fff; border: 1.5px solid var(--line); font-weight: 700; font-size: 14px; }
+.mini-chips button.on { border-color: var(--green); background: var(--green-ll); color: var(--green-dd); }

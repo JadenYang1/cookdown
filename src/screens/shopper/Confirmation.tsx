@@ -1,4 +1,5 @@
 import { RECIPES } from '../../data/recipes';
+import { STEPS } from '../../data/steps';
 import { STORES } from '../../data/stores';
 import { money } from '../../state/logic';
 import { useApp } from '../../state/store';
@@ -7,8 +8,7 @@ export function Confirmation({ orderId }: { orderId: string }) {
   const { s, d } = useApp();
   const order = s.orders.find((o) => o.id === orderId);
   if (!order) return null;
-  const recipe = RECIPES.find((r) => r.id === order.recipeId)!;
-  const store = STORES[order.store];
+  const recipes = order.recipeIds.map((id) => RECIPES.find((r) => r.id === id)!);
   return (
     <div className="screen">
       <div className="confirm-top">
@@ -19,15 +19,23 @@ export function Confirmation({ orderId }: { orderId: string }) {
       <div className="code-box">
         <div className="small">Show this code at pickup</div>
         <div className="code">{order.code}</div>
-        <div className="sub mt8"><b>{store.name}</b> · {order.slot}</div>
+        <div className="sub mt8">
+          <b>{order.stores.map((id) => STORES[id].name).join(' + ')}</b> · {order.slot}
+        </div>
+        <div className="small mt8">{order.itemCount} items bagged and waiting</div>
       </div>
-      <div className="row">
-        <div className="h2">{recipe.emoji} {recipe.name}</div>
-        <span className="pill gray">{recipe.minutes} min</span>
-      </div>
-      <ol className="steps mt8">
-        {recipe.steps.map((st, i) => <li key={i}>{st}</li>)}
-      </ol>
+      {recipes.map((r) => (
+        <div key={r.id} className="card mt12">
+          <div className="row">
+            <div className="h2">{r.emoji} {r.name}</div>
+            <span className="pill gray">{r.minutes} min</span>
+          </div>
+          <ol className="steps mt8">
+            {(STEPS[r.id] ?? []).map((st, i) => <li key={i}><span><b>{st.title}.</b> {st.text}</span></li>)}
+          </ol>
+          <button className="btn mt8" onClick={() => d({ type: 'view', view: { type: 'cook', id: r.id } })}>👩‍🍳 Start cook mode</button>
+        </div>
+      ))}
       <button className="btn ghost mt16" onClick={() => d({ type: 'view', view: null })}>Back to deals</button>
     </div>
   );

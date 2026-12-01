@@ -11,14 +11,17 @@ type Phase = { t: 'idle' } | { t: 'camera' } | { t: 'reading'; productId: string
 export function Scan() {
   const { s, d } = useApp();
   const [phase, setPhase] = useState<Phase>({ t: 'idle' });
-  const [qty, setQty] = useState(12);
+  const [cases, setCases] = useState(2);
+  const [perCase, setPerCase] = useState(12);
+  const qty = cases * perCase;
+  const resetQty = () => { setCases(2); setPerCase(12); };
   const [manual, setManual] = useState('');
   const [showShortcuts, setShowShortcuts] = useState(false);
 
   function handle(code: string) {
     const productId = lookupBarcode(code, s.pairings);
     if (!productId) return setPhase({ t: 'unknown', code });
-    setQty(12);
+    resetQty();
     setPhase({ t: 'reading', productId });
   }
 
@@ -40,7 +43,7 @@ export function Scan() {
     <div className="screen">
       <p className="small">{STORES[MY_STORE].name}</p>
       <div className="h1">Receive delivery</div>
-      <p className="sub mt8">Scan each case once. Cookdown reads the date and handles the markdown.</p>
+      <p className="sub mt8">Scan one item per product, then set how many came in. Cookdown reads the date and handles the markdown.</p>
 
       <div className={`mt16 ${phase.t === 'camera' ? '' : 'compact'}`}>
         {cameraOn ? (
@@ -91,7 +94,7 @@ export function Scan() {
           {showShortcuts && (
             <div className="chips mt12" style={{ justifyContent: 'center' }}>
               {(Object.keys(LIVE_SCAN_BARCODES) as (keyof typeof LIVE_SCAN_BARCODES)[]).map((id) => (
-                <button key={id} className="chip" onClick={() => { setQty(12); setPhase({ t: 'reading', productId: id }); }}>
+                <button key={id} className="chip" onClick={() => { resetQty(); setPhase({ t: 'reading', productId: id }); }}>
                   {PRODUCTS[id].emoji} {PRODUCTS[id].name}
                 </button>
               ))}
@@ -118,15 +121,29 @@ export function Scan() {
           <span>Best by</span>
           <b>{fmtDate(s, expiryDay)} <span className="pill ai" style={{ marginLeft: 6 }}>✨ read by AI</span></b>
         </div>
-        <div className="kv">
-          <span>Quantity</span>
-          <div className="stepper">
-            <button onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
-            <b>{qty}</b>
-            <button onClick={() => setQty(qty + 1)}>+</button>
+        <div className="qty-box">
+          <div className="row">
+            <span className="small">Units in this delivery</span>
+            <span className="total">{qty}</span>
+          </div>
+          <div className="qty-row">
+            <span>Cases</span>
+            <div className="stepper">
+              <button onClick={() => setCases(Math.max(1, cases - 1))}>−</button>
+              <b>{cases}</b>
+              <button onClick={() => setCases(cases + 1)}>+</button>
+            </div>
+          </div>
+          <div className="qty-row">
+            <span>Units per case</span>
+            <div className="mini-chips">
+              {[1, 6, 12, 24].map((n) => (
+                <button key={n} className={perCase === n ? 'on' : ''} onClick={() => setPerCase(n)}>{n}</button>
+              ))}
+            </div>
           </div>
         </div>
-        <button className="btn mt8" onClick={() => d({ type: 'receive', productId, qty })}>Confirm · add to inventory</button>
+        <button className="btn mt8" onClick={() => d({ type: 'receive', productId, qty })}>Add {qty} to inventory</button>
         <button className="link" style={{ display: 'block', margin: '14px auto 0' }} onClick={() => setPhase({ t: 'camera' })}>Scan again</button>
       </div>
     );

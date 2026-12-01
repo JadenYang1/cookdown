@@ -1,13 +1,12 @@
 import { createContext, useContext, useEffect, useReducer, type ReactNode } from 'react';
 import { PRODUCTS } from '../data/products';
-import { RECIPES } from '../data/recipes';
-import { MY_STORE } from '../data/stores';
+import { MY_STORE, type StoreId } from '../data/stores';
 import type { Category } from '../data/rules';
 import { freshState, todayISO } from './seed';
-import { listing, priceRecipe, round2, sum } from './logic';
+import { listing, priceBasket, round2, sum } from './logic';
 import type { AppState, OnboardStep, Order, ShopperTab, ShopperView, StoreTab } from './types';
 
-const KEY = 'cookdown-state-v3';
+const KEY = 'cookdown-state-v4';
 const PAIR_KEY = 'cookdown-pairings';
 
 export type Action =
@@ -20,8 +19,10 @@ export type Action =
   | { type: 'profile'; profile: Partial<AppState['profile']> }
   | { type: 'finishOnboarding' }
   | { type: 'restartOnboarding' }
-  | { type: 'addKit'; recipeId: string }
-  | { type: 'removeKit'; recipeId: string }
+  | { type: 'addKit'; recipeId: string; skip: string[] }
+  | { type: 'addItem'; productId: string; store: StoreId }
+  | { type: 'itemQty'; lineId: string; delta: number }
+  | { type: 'removeLine'; lineId: string }
   | { type: 'slot'; slot: string }
   | { type: 'pay' }
   | { type: 'receive'; productId: string; qty: number }
@@ -80,43 +81,59 @@ function reducer(s: AppState, a: Action): AppState {
       return { ...s, onboarded: true, onboardStep: 'welcome', shopperTab: 'home', shopperView: null };
     case 'restartOnboarding':
       return { ...s, onboarded: false, onboardStep: 'welcome', profile: { likes: [], diets: [], maxMinutes: 30 }, shopperView: null, mode: 'shopper' };
-    case 'addKit':
+    case 'addKit': {
+      const others = s.basket.filter((l) => !(l.kind === 'kit' && l.recipeId === a.recipeId));
       return {
-        ...s, basket: s.basket.includes(a.recipeId) ? s.basket : [...s.basket, a.recipeId],
+        ...s, basket: [...others, { id: `kit-${a.recipeId}`, kind: 'kit', recipeId: a.recipeId, skip: a.skip }],
         shopperTab: 'basket', shopperView: null,
       };
-    case 'removeKit':
-      return { ...s, basket: s.basket.filter((id) => id !== a.recipeId) };
+    }
+    case 'addItem': {
+      const existing = s.basket.find((l) => l.kind === 'item' && l.productId === a.productId && l.store === a.store);
+      const basket = existing
+        ? s.basket.map((l) => (l === existing && l.kind === 'item' ? { ...l, qty: l.qty + 1 } : l))
+        : [...s.basket, { id: `item-${a.productId}-${a.store}`, kind: 'item' as const, productId: a.productId, store: a.store, qty: 1 }];
+      return { ...s, basket, toast: toast(`Added ${PRODUCTS[a.productId].name}`) };
+    }
+    case 'itemQty':
+      return {
+        ...s,
+        basket: s.basket
+          .map((l) => (l.id === a.lineId && l.kind === 'item' ? { ...l, qty: l.qty + a.delta } : l))
+          .filter((l) => l.kind !== 'item' || l.qty > 0),
+      };
+    case 'removeLine':
+      return { ...s, basket: s.basket.filter((l) => l.id !== a.lineId) };
     case 'slot':
       return { ...s, pickupSlot: a.slot };
     case 'pay': {
       if (!s.basket.length) return s;
+      const pb = priceBasket(s);
+      const report = { ...s.report, week: [...s.report.week] };
       let inventory = s.inventory;
-      let report = { ...s.report, week: [...s.report.week] };
-      const orders: Order[] = [];
-      for (const rid of s.basket) {
-        const recipe = RECIPES.find((r) => r.id === rid)!;
-        const pr = priceRecipe(s, recipe);
-        const total = pr.kit;
-        const lbs = round2(sum(pr.markdown.map((i) => PRODUCTS[i.productId].lbs)));
-        const mdRevenue = sum(pr.markdown.map((i) => i.price));
-        inventory = inventory.map((it) => (pr.markdown.some((m) => m.itemId === it.id) ? { ...it, qty: Math.max(0, it.qty - 1) } : it));
-        if (recipe.store === MY_STORE) {
-          report.recovered = round2(report.recovered + mdRevenue);
-          report.week[6] = round2(report.week[6] + mdRevenue);
-          report.fullPriceItems += pr.fullPrice.length;
-          report.lbsSaved = round2(report.lbsSaved + lbs);
+      for (const l of pb.lines) {
+        const units = l.line.kind === 'item' ? l.line.qty : 1;
+        inventory = inventory.map((it) => (l.markdown.some((m) => m.itemId === it.id) ? { ...it, qty: Math.max(0, it.qty - units) } : it));
+        if (l.store === MY_STORE) {
+          const md = sum(l.markdown.map((i) => i.price));
+          report.recovered = round2(report.recovered + md);
+          report.week[6] = round2(report.week[6] + md);
+          report.fullPriceItems += l.fullPrice.length;
+          report.lbsSaved = round2(report.lbsSaved + sum(l.markdown.map((i) => PRODUCTS[i.productId].lbs * units)));
         }
-        orders.push({
-          id: `ord-${Date.now()}-${rid}`,
-          code: `CD-${Math.floor(1000 + Math.random() * 9000)}`,
-          recipeId: rid, store: recipe.store,
-          slot: s.pickupSlot ?? 'Today', total, saved: round2(pr.normal - total), lbs, day: s.day,
-        });
       }
+      const lbs = round2(sum(pb.lines.flatMap((l) => l.markdown.map((i) => PRODUCTS[i.productId].lbs * (l.line.kind === 'item' ? l.line.qty : 1)))));
+      const order: Order = {
+        id: `ord-${Date.now()}`,
+        code: `CD-${Math.floor(1000 + Math.random() * 9000)}`,
+        recipeIds: s.basket.flatMap((l) => (l.kind === 'kit' ? [l.recipeId] : [])),
+        itemCount: sum(pb.lines.map((l) => l.markdown.length + l.fullPrice.length)),
+        stores: pb.stores, store: pb.stores[0],
+        slot: s.pickupSlot ?? 'Today', total: pb.total, saved: pb.saved, lbs, day: s.day,
+      };
       return {
-        ...s, inventory, report, orders: [...s.orders, ...orders], basket: [], pickupSlot: null,
-        shopperTab: 'home', shopperView: { type: 'confirm', orderId: orders[0].id },
+        ...s, inventory, report, orders: [...s.orders, order], basket: [], pickupSlot: null,
+        shopperTab: 'home', shopperView: { type: 'confirm', orderId: order.id },
       };
     }
     case 'receive':
@@ -195,7 +212,7 @@ function load(): AppState {
     if (raw) {
       const s = JSON.parse(raw) as AppState;
       // A saved session from an earlier day would show stale dates, so start fresh.
-      if (s.v === 3 && s.baseDate === todayISO()) return { ...s, toast: null, pairings };
+      if (s.v === 4 && s.baseDate === todayISO()) return { ...s, toast: null, pairings };
     }
   } catch { /* ignore */ }
   return freshState(pairings);
