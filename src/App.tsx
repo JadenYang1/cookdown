@@ -1,0 +1,75 @@
+import { BottomNav } from './components/BottomNav';
+import { Toast } from './components/Toast';
+import { TopBar } from './components/TopBar';
+import { useApp } from './state/store';
+import { Basket } from './screens/shopper/Basket';
+import { Confirmation } from './screens/shopper/Confirmation';
+import { Feed } from './screens/shopper/Feed';
+import { Impact } from './screens/shopper/Impact';
+import { Loading } from './screens/shopper/Loading';
+import { QuickPicks } from './screens/shopper/QuickPicks';
+import { RecipePage } from './screens/shopper/RecipePage';
+import { Settings } from './screens/shopper/Settings';
+import { Swipe } from './screens/shopper/Swipe';
+import { Welcome } from './screens/shopper/Welcome';
+import { Inventory } from './screens/store/Inventory';
+import { PairProducts } from './screens/store/PairProducts';
+import { Report } from './screens/store/Report';
+import { Rules } from './screens/store/Rules';
+import { Scan } from './screens/store/Scan';
+import { feed } from './state/logic';
+
+export default function App() {
+  const { s, d } = useApp();
+  let body: JSX.Element;
+  let nav: JSX.Element | null = null;
+
+  if (s.mode === 'shopper') {
+    if (!s.onboarded) {
+      const Step = { welcome: Welcome, swipe: Swipe, picks: QuickPicks, loading: Loading }[s.onboardStep];
+      body = <div className="screen no-nav" key={s.onboardStep}><Step /></div>;
+    } else {
+      const v = s.shopperView;
+      if (v?.type === 'recipe') body = <RecipePage key={v.id} id={v.id} />;
+      else if (v?.type === 'confirm') body = <Confirmation orderId={v.orderId} />;
+      else if (v?.type === 'settings') body = <Settings />;
+      else body = { home: <Feed />, basket: <Basket />, impact: <Impact /> }[s.shopperTab];
+      const newCount = feed(s).recipes.filter((r) => r.isNew).length;
+      nav = (
+        <BottomNav
+          active={v ? (v.type === 'recipe' || v.type === 'confirm' ? 'home' : s.shopperTab) : s.shopperTab}
+          onChange={(tab) => d({ type: 'shopperTab', tab })}
+          items={[
+            { id: 'home', label: 'Home', icon: '🏠', badge: newCount },
+            { id: 'basket', label: 'Basket', icon: '🧺', badge: s.basket.length },
+            { id: 'impact', label: 'Impact', icon: '🌱' },
+          ]}
+        />
+      );
+    }
+  } else {
+    if (s.storeView === 'pair') body = <PairProducts />;
+    else body = { inventory: <Inventory />, scan: <Scan />, rules: <Rules />, report: <Report /> }[s.storeTab];
+    nav = (
+      <BottomNav
+        active={s.storeTab}
+        onChange={(tab) => d({ type: 'storeTab', tab })}
+        items={[
+          { id: 'inventory', label: 'Inventory', icon: '📋' },
+          { id: 'scan', label: 'Scan', icon: '📷' },
+          { id: 'rules', label: 'Rules', icon: '🎚️' },
+          { id: 'report', label: 'Report', icon: '📈' },
+        ]}
+      />
+    );
+  }
+
+  return (
+    <div className="app">
+      <TopBar />
+      {body}
+      {nav}
+      <Toast />
+    </div>
+  );
+}
