@@ -1,6 +1,8 @@
 import type { StoreId } from './stores';
 
-export type Cuisine = 'Thai' | 'Mexican' | 'Korean' | 'Italian' | 'Japanese' | 'Indian';
+import { MORE_RECIPES } from './recipes2';
+
+export type Cuisine = string;
 export type Diet = 'Vegetarian' | 'No pork' | 'No nuts' | 'Gluten-free';
 
 export interface Ingredient {
@@ -28,7 +30,7 @@ export interface Recipe {
 
 const ALL_OK: Diet[] = ['No pork', 'No nuts'];
 
-export const RECIPES: Recipe[] = [
+const BASE_RECIPES: Recipe[] = [
   {
     id: 'thai-basil-chicken', name: 'Thai basil chicken', emoji: '🌶️', cuisine: 'Thai', minutes: 20, serves: 2,
     diet: [...ALL_OK, 'Gluten-free'], store: 'telegraph',
@@ -175,6 +177,10 @@ export const RECIPES: Recipe[] = [
     steps: ['Whisk eggs with water and salt.', 'Steam in a covered pot, 10 min.', 'Top with scallions; serve with rice and kimchi.'],
   },
 ];
+
+export const RECIPES: Recipe[] = [...BASE_RECIPES, ...MORE_RECIPES];
+
+export const CUISINES: string[] = [...new Set(RECIPES.map((r) => r.cuisine))].sort();
 
 /** Tinder-style taste cards for onboarding. */
 export const TASTE_CARDS: { name: string; emoji: string; cuisine: Cuisine; bg: string }[] = [

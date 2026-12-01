@@ -7,6 +7,7 @@ import { Confirmation } from './screens/shopper/Confirmation';
 import { CookMode } from './screens/shopper/CookMode';
 import { Deals } from './screens/shopper/Deals';
 import { Feed } from './screens/shopper/Feed';
+import { Fridge } from './screens/shopper/Fridge';
 import { Impact } from './screens/shopper/Impact';
 import { Loading } from './screens/shopper/Loading';
 import { QuickPicks } from './screens/shopper/QuickPicks';
@@ -35,17 +36,18 @@ export default function App() {
       if (v?.type === 'recipe') body = <RecipePage key={v.id} id={v.id} />;
       else if (v?.type === 'confirm') body = <Confirmation orderId={v.orderId} />;
       else if (v?.type === 'settings') body = <Settings />;
-      else if (v?.type === 'cook') body = <CookMode key={v.id} id={v.id} />;
-      else body = { home: <Feed />, deals: <Deals />, basket: <Basket />, impact: <Impact /> }[s.shopperTab];
+      else if (v?.type === 'cook') body = <CookMode key={v.id + (v.key ?? '')} id={v.id} cookKey={v.key} from={v.from} />;
+      else body = { home: <Feed />, deals: <Deals />, basket: <Basket />, fridge: <Fridge />, impact: <Impact /> }[s.shopperTab];
       const newCount = feed(s).recipes.filter((r) => r.isNew).length;
       if (v?.type !== 'cook') nav = (
         <BottomNav
           active={v ? (v.type === 'recipe' || v.type === 'confirm' ? 'home' : s.shopperTab) : s.shopperTab}
           onChange={(tab) => d({ type: 'shopperTab', tab })}
           items={[
-            { id: 'home', label: 'Home', icon: '🏠', badge: newCount },
+            { id: 'home', label: 'Shop', icon: '🛒', badge: newCount },
             { id: 'deals', label: 'Deals', icon: '🏷️' },
             { id: 'basket', label: 'Basket', icon: '🧺', badge: s.basket.length },
+            { id: 'fridge', label: 'Fridge', icon: '🧊', badge: s.fridge.filter((f) => f.from !== 'pantry' && f.expiryDay - s.day <= 1 && f.expiryDay >= s.day).length },
             { id: 'impact', label: 'Impact', icon: '🌱' },
           ]}
         />

@@ -1,3 +1,5 @@
+import { MORE_STEPS } from './recipes2';
+
 // Detailed cook-mode steps for every recipe. `min` adds a timer button to the step.
 export interface Step {
   title: string;
@@ -6,7 +8,7 @@ export interface Step {
   tip?: string;
 }
 
-export const STEPS: Record<string, Step[]> = {
+const BASE_STEPS: Record<string, Step[]> = {
   'thai-basil-chicken': [
     { title: 'Start the rice', text: 'Rinse 1 cup jasmine rice until the water runs clear. Add to a pot with 1¼ cups water, bring to a boil, then cover and cook on low.', min: 15, tip: 'Leave the lid on and let it rest 5 min after the timer.' },
     { title: 'Prep', text: 'Cut the chicken thighs into small, pea-to-dime sized pieces. Mince 4 garlic cloves. Pick about 1 packed cup of basil leaves.' },
@@ -113,3 +115,5 @@ export const STEPS: Record<string, Step[]> = {
     { title: 'Serve', text: 'Top with sliced scallions and a few drops of sesame oil. Serve with rice and kimchi.' },
   ],
 };
+
+export const STEPS: Record<string, Step[]> = { ...BASE_STEPS, ...MORE_STEPS };

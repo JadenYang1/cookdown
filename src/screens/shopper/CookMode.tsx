@@ -1,16 +1,21 @@
 import { useEffect, useState } from 'react';
 import { RECIPES } from '../../data/recipes';
 import { STEPS } from '../../data/steps';
+import { PRODUCTS } from '../../data/products';
+import { fridgeHas } from '../../state/logic';
 import { useApp } from '../../state/store';
 
-export function CookMode({ id }: { id: string }) {
-  const { d } = useApp();
+export function CookMode({ id, cookKey, from }: { id: string; cookKey?: string; from?: 'fridge' | 'recipe' }) {
+  const { s, d } = useApp();
   const recipe = RECIPES.find((r) => r.id === id)!;
   const steps = STEPS[id] ?? [];
   const [i, setI] = useState(0);
   const [left, setLeft] = useState<number | null>(null);
   const step = steps[i];
   const done = i >= steps.length;
+  const inFridge = [...new Set(recipe.ingredients.map((x) => x.p))].filter((p) => fridgeHas(s, p));
+  const [use, setUse] = useState<string[]>(inFridge.filter((p) => PRODUCTS[p].category !== 'packaged'));
+  const exit = () => (from === 'fridge' ? d({ type: 'shopperTab', tab: 'fridge' }) : d({ type: 'view', view: { type: 'recipe', id } }));
 
   useEffect(() => setLeft(null), [i]);
   useEffect(() => {
@@ -33,7 +38,7 @@ export function CookMode({ id }: { id: string }) {
   return (
     <div className="screen cook">
       <div className="row">
-        <button className="back" onClick={() => d({ type: 'view', view: { type: 'recipe', id } })}>✕ Exit</button>
+        <button className="back" onClick={exit}>✕ Exit</button>
         <span className="small">{recipe.emoji} {recipe.name}</span>
       </div>
       <div className="cook-progress">
@@ -44,7 +49,22 @@ export function CookMode({ id }: { id: string }) {
           <div style={{ fontSize: 90 }}>🎉</div>
           <div className="h1 mt16">Dinner's ready!</div>
           <p className="sub mt8">Enjoy your {recipe.name.toLowerCase()}. You just rescued food from the bin.</p>
-          <button className="btn mt24" onClick={() => d({ type: 'shopperTab', tab: 'impact' })}>See my impact</button>
+          {inFridge.length > 0 && (
+            <div className="card fridge-use">
+              <b>What did you use up?</b>
+              <div className="small mt8">We'll take these out of your fridge.</div>
+              {inFridge.map((p) => (
+                <button key={p} className="ing pick" onClick={() => setUse(use.includes(p) ? use.filter((x) => x !== p) : [...use, p])}>
+                  <span className={`tick ${use.includes(p) ? 'on' : ''}`}>{use.includes(p) ? '✓' : ''}</span>
+                  <div className="e">{PRODUCTS[p].emoji}</div>
+                  <div className="n"><b>{PRODUCTS[p].name}</b></div>
+                </button>
+              ))}
+            </div>
+          )}
+          <button className="btn mt16" onClick={() => d({ type: 'cookDone', recipeId: id, key: cookKey, use })}>
+            {inFridge.length ? 'Update my fridge' : 'Done'}
+          </button>
         </div>
       ) : (
         <div className="cook-body" key={i}>

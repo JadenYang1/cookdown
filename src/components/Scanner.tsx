@@ -139,7 +139,6 @@ export function Scanner({ onDetect, paused }: Props) {
       <video ref={videoRef} playsInline muted autoPlay />
       <div className="scan-guide">
         <span className="c tl" /><span className="c tr" /><span className="c bl" /><span className="c br" />
-        {status === 'scanning' && !paused && <span className="laser" />}
       </div>
       {status === 'starting' && <div className="scan-msg">Starting camera…</div>}
       {status === 'denied' && (

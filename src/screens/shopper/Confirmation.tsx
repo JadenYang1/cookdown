@@ -22,7 +22,7 @@ export function Confirmation({ orderId }: { orderId: string }) {
         <div className="sub mt8">
           <b>{order.stores.map((id) => STORES[id].name).join(' + ')}</b> · {order.slot}
         </div>
-        <div className="small mt8">{order.itemCount} items bagged and waiting</div>
+        <div className="small mt8">{order.itemCount} items bagged and waiting · added to your fridge 🧊</div>
       </div>
       {recipes.map((r) => (
         <div key={r.id} className="card mt12">
@@ -33,10 +33,10 @@ export function Confirmation({ orderId }: { orderId: string }) {
           <ol className="steps mt8">
             {(STEPS[r.id] ?? []).map((st, i) => <li key={i}><span><b>{st.title}.</b> {st.text}</span></li>)}
           </ol>
-          <button className="btn mt8" onClick={() => d({ type: 'view', view: { type: 'cook', id: r.id } })}>👩‍🍳 Start cook mode</button>
+          <button className="btn mt8" onClick={() => d({ type: 'view', view: { type: 'cook', id: r.id, key: `${order.id}:${r.id}`, from: 'fridge' } })}>👩‍🍳 Cook now</button>
         </div>
       ))}
-      <button className="btn ghost mt16" onClick={() => d({ type: 'view', view: null })}>Back to deals</button>
+      <button className="btn ghost mt16" onClick={() => d({ type: 'shopperTab', tab: 'fridge' })}>Go to my fridge</button>
     </div>
   );
 }

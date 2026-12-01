@@ -33,6 +33,7 @@ export function RecipePage({ id }: { id: string }) {
       <p className="sub mt8">{recipe.cuisine} · {recipe.minutes} min · serves {recipe.serves} · {store.name}</p>
       {p.why && <div className="why-box"><span>🔥</span><span>Cheap because {p.why[0].toLowerCase() + p.why.slice(1)}</span></div>}
 
+      {p.markdown.length > 0 && (<>
       <div className="row" style={{ marginTop: 22 }}>
         <div className="section-label" style={{ margin: 0 }}>On markdown</div>
         <span className="small">Tap to skip what you have</span>
@@ -41,6 +42,7 @@ export function RecipePage({ id }: { id: string }) {
         {p.markdown.map((i) => <Ing key={i.productId} i={i} md />)}
       </div>
 
+      </>)}
       <div className="section-label">Full price from the same store</div>
       <div className="group">
         {p.fullPrice.map((i) => <Ing key={i.productId} i={i} />)}
@@ -57,7 +59,13 @@ export function RecipePage({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="row" style={{ marginTop: 22 }}>
+      <div className="mt12">
+        <button className="btn" disabled={count === 0} onClick={() => d({ type: 'addKit', recipeId: id, skip })}>
+          {inBasket ? 'Update basket' : isFull ? 'Add full kit' : `Add ${count} item${count === 1 ? '' : 's'}`} · {money(price)}
+        </button>
+      </div>
+
+      <div className="row" style={{ marginTop: 26 }}>
         <div className="section-label" style={{ margin: 0 }}>How to cook</div>
         <span className="small">{steps.length} steps · {recipe.minutes} min</span>
       </div>
@@ -68,11 +76,6 @@ export function RecipePage({ id }: { id: string }) {
       </ol>
       <button className="btn ghost mt12" onClick={() => d({ type: 'view', view: { type: 'cook', id } })}>👩‍🍳 Start cook mode</button>
 
-      <div className="sticky-cta">
-        <button className="btn" disabled={count === 0} onClick={() => d({ type: 'addKit', recipeId: id, skip })}>
-          {inBasket ? 'Update basket' : isFull ? 'Add full kit' : `Add ${count} item${count === 1 ? '' : 's'}`} · {money(price)}
-        </button>
-      </div>
     </div>
   );
 

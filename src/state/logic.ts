@@ -241,3 +241,57 @@ export function allDeals(state: AppState) {
     .map((x) => ({ ...x, p: priceItem(state, x.item.productId, x.item.store) }))
     .sort((a, b) => a.item.expiryDay - b.item.expiryDay || b.l.discount - a.l.discount);
 }
+
+// ── Search ──
+export interface SearchQuery { q: string; cuisines: string[]; diets: Diet[]; maxMinutes: number | null }
+
+export function visibleRecipes(state: AppState) {
+  return RECIPES.filter((r) => !r.unlockedBy || liveListing(state, r.unlockedBy, r.store));
+}
+
+export function searchRecipes(state: AppState, query: SearchQuery): PricedRecipe[] {
+  const q = query.q.trim().toLowerCase();
+  return visibleRecipes(state)
+    .filter((r) => !query.cuisines.length || query.cuisines.includes(r.cuisine))
+    .filter((r) => query.diets.every((d) => r.diet.includes(d)))
+    .filter((r) => !query.maxMinutes || r.minutes <= query.maxMinutes)
+    .filter((r) => {
+      if (!q) return true;
+      const hay = [r.name, r.cuisine, ...r.ingredients.map((i) => PRODUCTS[i.p].name)].join(' ').toLowerCase();
+      return q.split(/\s+/).every((w) => hay.includes(w));
+    })
+    .map((r) => priceRecipe(state, r))
+    .sort((a, b) => b.savings - a.savings);
+}
+
+// ── Fridge ──
+export function fridgeHas(state: AppState, productId: string) {
+  return state.fridge.some((f) => f.productId === productId && f.qty > 0 && f.expiryDay >= state.day);
+}
+
+export interface FridgeSuggestion {
+  recipe: Recipe;
+  have: string[];
+  missing: string[];
+  missingCost: number;
+  rescues: string | null;
+}
+
+/** "AI" picks: recipes you can cook with what's in your fridge, favoring food that expires soon. */
+export function fridgeSuggestions(state: AppState, limit = 6): FridgeSuggestion[] {
+  const soon = state.fridge
+    .filter((f) => f.expiryDay - state.day <= 2 && f.expiryDay >= state.day && f.from !== 'pantry')
+    .map((f) => f.productId);
+  return visibleRecipes(state)
+    .map((recipe) => {
+      const ids = recipe.ingredients.map((i) => i.p);
+      const have = ids.filter((p) => fridgeHas(state, p));
+      const missing = ids.filter((p) => !fridgeHas(state, p));
+      const missingCost = round2(sum(missing.map((p) => priceItem(state, p, recipe.store).price)));
+      const rescue = have.find((p) => soon.includes(p));
+      return { recipe, have, missing, missingCost, rescues: rescue ? PRODUCTS[rescue].name : null };
+    })
+    .filter((s) => s.have.length >= 2 && s.missing.length <= 3)
+    .sort((a, b) => a.missing.length - b.missing.length || (b.rescues ? 1 : 0) - (a.rescues ? 1 : 0) || b.have.length - a.have.length)
+    .slice(0, limit);
+}

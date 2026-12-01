@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useReducer, type ReactNode } from 'react';
-import { PRODUCTS } from '../data/products';
+import { PRODUCTS, SHELF_DAYS } from '../data/products';
 import { MY_STORE, type StoreId } from '../data/stores';
 import type { Category } from '../data/rules';
 import { freshState, todayISO } from './seed';
 import { listing, priceBasket, round2, sum } from './logic';
-import type { AppState, OnboardStep, Order, ShopperTab, ShopperView, StoreTab } from './types';
+import type { AppState, FridgeItem, OnboardStep, Order, ShopperTab, ShopperView, StoreTab } from './types';
 
-const KEY = 'cookdown-state-v4';
+const KEY = 'cookdown-state-v5';
 const PAIR_KEY = 'cookdown-pairings';
 
 export type Action =
@@ -23,6 +23,10 @@ export type Action =
   | { type: 'addItem'; productId: string; store: StoreId }
   | { type: 'itemQty'; lineId: string; delta: number }
   | { type: 'removeLine'; lineId: string }
+  | { type: 'addItems'; store: StoreId; productIds: string[] }
+  | { type: 'fridgeAdd'; productId: string }
+  | { type: 'fridgeQty'; id: string; delta: number }
+  | { type: 'cookDone'; recipeId: string; key?: string; use: string[] }
   | { type: 'slot'; slot: string }
   | { type: 'pay' }
   | { type: 'receive'; productId: string; qty: number }
@@ -102,6 +106,33 @@ function reducer(s: AppState, a: Action): AppState {
           .map((l) => (l.id === a.lineId && l.kind === 'item' ? { ...l, qty: l.qty + a.delta } : l))
           .filter((l) => l.kind !== 'item' || l.qty > 0),
       };
+    case 'addItems': {
+      let basket = s.basket;
+      for (const productId of a.productIds) {
+        if (basket.some((l) => l.kind === 'item' && l.productId === productId && l.store === a.store)) continue;
+        basket = [...basket, { id: `item-${productId}-${a.store}`, kind: 'item', productId, store: a.store, qty: 1 }];
+      }
+      return { ...s, basket, toast: toast(`Added ${a.productIds.length} item${a.productIds.length === 1 ? '' : 's'} to basket`) };
+    }
+    case 'fridgeAdd': {
+      const prod = PRODUCTS[a.productId];
+      const item: FridgeItem = { id: `f-${Date.now()}`, productId: a.productId, qty: 1, expiryDay: s.day + (SHELF_DAYS[prod.category] ?? 5), from: 'manual' };
+      return { ...s, fridge: [...s.fridge, item], toast: toast(`${prod.emoji} ${prod.name} added to your fridge`) };
+    }
+    case 'fridgeQty':
+      return { ...s, fridge: s.fridge.map((f) => (f.id === a.id ? { ...f, qty: f.qty + a.delta } : f)).filter((f) => f.qty > 0) };
+    case 'cookDone': {
+      let fridge = s.fridge;
+      for (const pid of a.use) {
+        // Use the one that expires first.
+        const f = fridge.filter((x) => x.productId === pid).sort((x, y) => x.expiryDay - y.expiryDay)[0];
+        if (f) fridge = fridge.map((x) => (x.id === f.id ? { ...x, qty: x.qty - 1 } : x)).filter((x) => x.qty > 0);
+      }
+      return {
+        ...s, fridge, cooked: [...s.cooked, a.key ?? `free:${a.recipeId}:${Date.now()}`],
+        shopperTab: 'fridge', shopperView: null, toast: toast('Fridge updated. Nice cooking!'),
+      };
+    }
     case 'removeLine':
       return { ...s, basket: s.basket.filter((l) => l.id !== a.lineId) };
     case 'slot':
@@ -122,6 +153,17 @@ function reducer(s: AppState, a: Action): AppState {
           report.lbsSaved = round2(report.lbsSaved + sum(l.markdown.map((i) => PRODUCTS[i.productId].lbs * units)));
         }
       }
+      let fridge = [...s.fridge];
+      for (const l of pb.lines) {
+        const units = l.line.kind === 'item' ? l.line.qty : 1;
+        for (const i of [...l.markdown, ...l.fullPrice]) {
+          const expiryDay = i.expiryDay ?? s.day + (SHELF_DAYS[PRODUCTS[i.productId].category] ?? 5);
+          const same = fridge.find((f) => f.productId === i.productId && f.expiryDay === expiryDay);
+          fridge = same
+            ? fridge.map((f) => (f === same ? { ...f, qty: f.qty + units } : f))
+            : [...fridge, { id: `f-${i.productId}-${Date.now()}-${fridge.length}`, productId: i.productId, qty: units, expiryDay, from: 'cookdown' }];
+        }
+      }
       const lbs = round2(sum(pb.lines.flatMap((l) => l.markdown.map((i) => PRODUCTS[i.productId].lbs * (l.line.kind === 'item' ? l.line.qty : 1)))));
       const order: Order = {
         id: `ord-${Date.now()}`,
@@ -132,7 +174,7 @@ function reducer(s: AppState, a: Action): AppState {
         slot: s.pickupSlot ?? 'Today', total: pb.total, saved: pb.saved, lbs, day: s.day,
       };
       return {
-        ...s, inventory, report, orders: [...s.orders, order], basket: [], pickupSlot: null,
+        ...s, inventory, report, fridge, orders: [...s.orders, order], basket: [], pickupSlot: null,
         shopperTab: 'home', shopperView: { type: 'confirm', orderId: order.id },
       };
     }
@@ -212,7 +254,7 @@ function load(): AppState {
     if (raw) {
       const s = JSON.parse(raw) as AppState;
       // A saved session from an earlier day would show stale dates, so start fresh.
-      if (s.v === 4 && s.baseDate === todayISO()) return { ...s, toast: null, pairings };
+      if (s.v === 5 && s.baseDate === todayISO()) return { ...s, toast: null, pairings };
     }
   } catch { /* ignore */ }
   return freshState(pairings);

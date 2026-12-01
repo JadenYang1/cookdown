@@ -15,6 +15,14 @@ export interface InventoryItem {
   scanned?: boolean;
 }
 
+export interface FridgeItem {
+  id: string;
+  productId: string;
+  qty: number;
+  expiryDay: number;
+  from: 'cookdown' | 'manual' | 'pantry';
+}
+
 export type BasketLine =
   | { id: string; kind: 'kit'; recipeId: string; skip: string[] }
   | { id: string; kind: 'item'; productId: string; store: StoreId; qty: number };
@@ -33,10 +41,10 @@ export interface Order {
   day: number;
 }
 
-export type ShopperTab = 'home' | 'deals' | 'basket' | 'impact';
+export type ShopperTab = 'home' | 'deals' | 'basket' | 'fridge' | 'impact';
 export type StoreTab = 'inventory' | 'scan' | 'rules' | 'report';
 export type OnboardStep = 'welcome' | 'swipe' | 'picks' | 'loading';
-export type ShopperView = { type: 'recipe'; id: string } | { type: 'confirm'; orderId: string } | { type: 'settings' } | { type: 'cook'; id: string } | null;
+export type ShopperView = { type: 'recipe'; id: string } | { type: 'confirm'; orderId: string } | { type: 'settings' } | { type: 'cook'; id: string; key?: string; from?: 'fridge' | 'recipe' } | null;
 
 export interface AppState {
   v: number;
@@ -59,6 +67,9 @@ export interface AppState {
   /** Inventory item ids donated on the most recent "Simulate tomorrow". */
   justDonated: string[];
   basket: BasketLine[];
+  fridge: FridgeItem[];
+  /** `${orderId}:${recipeId}` (or `free:${recipeId}`) for meals already cooked. */
+  cooked: string[];
   pickupSlot: string | null;
   orders: Order[];
   report: { recovered: number; fullPriceItems: number; lbsSaved: number; lbsDonated: number; week: number[] };
