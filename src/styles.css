@@ -342,3 +342,6 @@ input[type=range] { flex: 1; accent-color: var(--green); height: 28px; }
 .have-bar span { display: block; height: 100%; background: var(--green); }
 .ai-note { margin-top: 6px; font-size: 13px; font-weight: 650; color: #4c1d95; }
 .fridge-use { margin-top: 18px; text-align: left; }
+
+.serving { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--green-dd); }
+.serving b { font-weight: 800; }

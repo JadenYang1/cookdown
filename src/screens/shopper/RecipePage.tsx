@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { RECIPES } from '../../data/recipes';
 import { STEPS } from '../../data/steps';
 import { STORES } from '../../data/stores';
-import { fmtDate, money, priceRecipe, round2, sum, type PricedIngredient } from '../../state/logic';
+import { fmtDate, money, perServing, priceRecipe, round2, sum, type PricedIngredient } from '../../state/logic';
 import { useApp } from '../../state/store';
 
 export function RecipePage({ id }: { id: string }) {
@@ -52,6 +52,7 @@ export function RecipePage({ id }: { id: string }) {
         <div>
           <div className="small">{isFull ? 'Full kit' : `${count} of ${recipe.ingredients.length} items`} · incl. bundle deal</div>
           <div className="big">{money(price)}</div>
+          <div className="serving">🍴 Serves {recipe.serves} · <b>{perServing(price, recipe.serves)}</b> a serving</div>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div className="small">normally <s>{money(normal)}</s></div>
@@ -61,7 +62,7 @@ export function RecipePage({ id }: { id: string }) {
 
       <div className="mt12">
         <button className="btn" disabled={count === 0} onClick={() => d({ type: 'addKit', recipeId: id, skip })}>
-          {inBasket ? 'Update basket' : isFull ? 'Add full kit' : `Add ${count} item${count === 1 ? '' : 's'}`} · {money(price)}
+          {inBasket ? 'Update basket' : isFull ? 'Add full kit' : `Add ${count} item${count === 1 ? '' : 's'}`} · {money(price)} for {recipe.serves}
         </button>
       </div>
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CUISINES, type Diet } from '../../data/recipes';
 import { STORES } from '../../data/stores';
-import { feed, money, searchRecipes, type PricedRecipe } from '../../state/logic';
+import { feed, money, perServing, searchRecipes, type PricedRecipe } from '../../state/logic';
 import { useApp } from '../../state/store';
 
 function greeting() {
@@ -79,6 +79,7 @@ export function RecipeCard({ p, onOpen }: { p: PricedRecipe; onOpen: () => void 
           <span className="price">{money(p.kit)}</span>
           {p.savings > 0.05 && <span className="save">saves {money(p.savings)}</span>}
         </div>
+        <div className="serving">🍴 Serves {p.recipe.serves} · <b>{perServing(p.kit, p.recipe.serves)}</b> a serving</div>
         {p.why ? <div className="why">🏷️ {p.why}</div> : <div className="meta">No markdowns today · bundle price</div>}
       </div>
     </button>

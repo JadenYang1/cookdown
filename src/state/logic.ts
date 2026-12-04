@@ -179,6 +179,8 @@ export interface PricedLine {
   store: StoreId;
   price: number;
   normal: number;
+  /** Servings for a recipe kit; 0 for single items. */
+  serves: number;
   markdown: PricedIngredient[];
   fullPrice: PricedIngredient[];
 }
@@ -205,7 +207,9 @@ export function priceBasket(state: AppState) {
       return {
         line, title: `${recipe.name} kit`, emoji: recipe.emoji, store: recipe.store,
         sub: `${n} of ${recipe.ingredients.length} items · ${STORES[recipe.store].short}`,
-        price: round2(sum(markdown.map((i) => i.price)) + sum(fullPrice.map((i) => i.full))),
+        // Kit line price includes the 10% bundle discount on its full-price items, so lines add up to the total.
+        price: round2(sum(markdown.map((i) => i.price)) + sum(fullPrice.map((i) => i.full)) * 0.9),
+        serves: recipe.serves,
         normal: round2(sum([...markdown, ...fullPrice].map((i) => i.full))),
         markdown, fullPrice,
       };
@@ -214,7 +218,7 @@ export function priceBasket(state: AppState) {
     return {
       line, title: it.name, emoji: it.emoji, store: line.store,
       sub: `${it.markdown ? `−${it.discount}% · ` : ''}${STORES[line.store].short}`,
-      price: it.price, normal: it.full,
+      price: it.price, normal: it.full, serves: 0,
       markdown: it.markdown ? [it] : [], fullPrice: it.markdown ? [] : [it],
     };
   });
@@ -225,7 +229,9 @@ export function priceBasket(state: AppState) {
   const total = round2(mdTotal + kitFull + otherFull - bundle);
   const normal = round2(sum(lines.map((l) => l.normal)));
   const stores = [...new Set(lines.map((l) => l.store))];
-  return { lines, mdTotal, fullTotal: round2(kitFull + otherFull), kitFull, bundle, total, normal, saved: round2(normal - total), stores };
+  const servings = sum(lines.map((l) => l.serves));
+  const kitTotal = round2(sum(lines.filter((l) => l.serves > 0).map((l) => l.price)));
+  return { lines, servings, kitTotal, mdTotal, fullTotal: round2(kitFull + otherFull), kitFull, bundle, total, normal, saved: round2(normal - total), stores };
 }
 
 /** All live discounted items, best deals first. */
@@ -290,3 +296,6 @@ export function fridgeSuggestions(state: AppState, limit = 6): FridgeSuggestion[
     .sort((a, b) => a.missing.length - b.missing.length || (b.rescues ? 1 : 0) - (a.rescues ? 1 : 0) || b.have.length - a.have.length)
     .slice(0, limit);
 }
+
+/** "$7.76/serving" helper. */
+export const perServing = (price: number, serves: number) => money(serves > 0 ? price / serves : price);

@@ -1,5 +1,5 @@
 import { STORES } from '../../data/stores';
-import { money, priceBasket } from '../../state/logic';
+import { money, perServing, priceBasket } from '../../state/logic';
 import { useApp } from '../../state/store';
 
 export function Basket() {
@@ -26,6 +26,7 @@ export function Basket() {
             <b>{l.title}</b>
             <div className="small">{l.sub}</div>
             <div className="mt8"><b>{money(l.price)}</b> {l.normal > l.price && <s className="small">{money(l.normal)}</s>}</div>
+            {l.serves > 0 && <div className="serving">🍴 Serves {l.serves} · <b>{perServing(l.price, l.serves)}</b> a serving</div>}
           </div>
           {l.line.kind === 'item' ? (
             <div className="stepper">
@@ -55,6 +56,9 @@ export function Basket() {
         {b.fullTotal > 0 && <div className="line"><span>Full-price items</span><span>{money(b.fullTotal)}</span></div>}
         {b.bundle > 0 && <div className="line green"><span>Kit bundle discount (10% off full-price)</span><span>−{money(b.bundle)}</span></div>}
         <div className="line total"><span>Total</span><span>{money(b.total)}</span></div>
+        {b.servings > 0 && (
+          <div className="line green"><span>🍴 {b.servings} servings of dinner</span><span><b>{perServing(b.kitTotal, b.servings)}</b> a serving</span></div>
+        )}
       </div>
       <div className="save-banner">🎉 You save {money(b.saved)}</div>
       <p className="small center mt8">Normally {money(b.normal)}</p>
