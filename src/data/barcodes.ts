@@ -8,9 +8,10 @@
 //  Shopper > ⚙️ Settings > Pair scan products.
 // ─────────────────────────────────────────────────────────────
 
-export const LIVE_SCAN_BARCODES: Record<'milk' | 'yogurt' | 'tofu' | 'eggs', string[]> = {
+export const LIVE_SCAN_BARCODES: Record<'milk' | 'yogurt' | 'tofu' | 'eggs' | 'tuna', string[]> = {
   milk: ['000000000017'], // Organic whole milk   (placeholder)
   yogurt: ['000000000024'], // Greek yogurt       (placeholder)
   tofu: ['000000000031'], // Firm tofu            (placeholder)
   eggs: ['000000000048'], // Large eggs, dozen    (placeholder)
+  tuna: ['883298615640'], // Light tuna with hot pepper sauce, 5.29 oz (real UPC on Jaden's can)
 };

@@ -150,6 +150,15 @@ const BASE_RECIPES: Recipe[] = [
     steps: ['Boil the rigatoni.', 'Brown mushrooms and garlic, 6 min.', 'Add milk and a spoon of flour; simmer until creamy.', 'Toss with pasta and the cheese.'],
   },
   {
+    id: 'tuna-kimchi-rice', name: 'Spicy tuna kimchi fried rice', emoji: '🍚', cuisine: 'Korean', minutes: 15, serves: 2,
+    diet: [...ALL_OK], store: 'telegraph', unlockedBy: 'tuna',
+    ingredients: [
+      { p: 'tuna', qty: '2 cans', price: 5.98 }, { p: 'kimchi', qty: '1 jar' }, { p: 'rice', qty: '2 cups', price: 1.2 },
+      { p: 'eggs', qty: '2', price: 1 }, { p: 'scallions', qty: '1 bunch' },
+    ],
+    steps: ['Fry kimchi', 'Add rice and tuna', 'Top with a fried egg'],
+  },
+  {
     id: 'tandoori-chicken', name: 'Yogurt tandoori chicken', emoji: '🍗', cuisine: 'Indian', minutes: 35, serves: 3,
     diet: [...ALL_OK, 'Gluten-free'], store: 'telegraph', unlockedBy: 'yogurt',
     ingredients: [

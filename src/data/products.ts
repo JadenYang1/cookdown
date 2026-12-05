@@ -26,6 +26,7 @@ export const PRODUCTS: Record<string, Product> = Object.fromEntries(
     P({ id: 'milk', name: 'Organic whole milk', emoji: '🥛', category: 'dairy', price: 5.49, lbs: 4.3, size: 'Half gallon', scanShelfDays: 4 }),
     P({ id: 'yogurt', name: 'Greek yogurt', emoji: '🍦', category: 'dairy', price: 6.29, lbs: 2, size: '32 oz tub', scanShelfDays: 4 }),
     P({ id: 'tofu', name: 'Firm tofu', emoji: '🧊', category: 'dairy', price: 2.99, lbs: 0.9, size: '14 oz', scanShelfDays: 4 }),
+    P({ id: 'tuna', name: 'Light tuna, hot pepper sauce', emoji: '🥫', category: 'packaged', price: 2.99, lbs: 0.33, size: '5.29 oz can', scanShelfDays: 8 }),
     P({ id: 'eggs', name: 'Large eggs', emoji: '🥚', category: 'dairy', price: 5.99, lbs: 1.5, size: 'Dozen', scanShelfDays: 4 }),
 
     // ── Store inventory ──

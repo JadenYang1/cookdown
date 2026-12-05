@@ -96,6 +96,12 @@ const BASE_STEPS: Record<string, Step[]> = {
     { title: 'Make the cream sauce', text: 'Slowly whisk in 2 cups milk. Simmer on medium, stirring, until it thickens like heavy cream.', min: 4 },
     { title: 'Cheese and pasta', text: 'Off the heat, stir in a big handful of cheese until melted. Add the pasta and a splash of pasta water, then toss until glossy. Finish with black pepper.' },
   ],
+  'tuna-kimchi-rice': [
+    { title: 'Fry the kimchi', text: 'Chop 1 cup kimchi. Fry in 1 tbsp oil on medium-high until it starts to caramelize.', min: 3 },
+    { title: 'Add the tuna', text: 'Add both cans of hot pepper tuna with their sauce and break it up with a spoon.', min: 1, tip: 'The can\'s chili sauce seasons the whole pan, so go easy on extra salt.' },
+    { title: 'Fry the rice', text: 'Add 2 cups cold cooked rice. Toss, then press flat and let it crisp without stirring.', min: 4 },
+    { title: 'Eggs and serve', text: 'Fry 2 eggs sunny-side up. Serve the rice topped with an egg and sliced scallions.', min: 3 },
+  ],
   'tandoori-chicken': [
     { title: 'Marinate', text: 'Mix 1 cup Greek yogurt, 1 tbsp garam masala, 1 tsp salt and the juice of 1 lime. Coat the chicken thighs.', min: 10, tip: 'Overnight in the fridge is even better.' },
     { title: 'Heat the oven', text: 'Heat the oven to 450°F. Line a tray with foil.' },
